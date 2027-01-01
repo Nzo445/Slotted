@@ -1,39 +1,41 @@
 /* Slotted — formats de boîtiers, géométrie du support et encodage STL.
-   Chargé par configurateur.html et par les tests (tests/stl.test.js).
+   Chargé par les deux pages et par les tests (tests/stl.test.js).
    Aucune dépendance au navigateur dans ce fichier. */
 
 /* =========================================================
    DONNÉES PLATEFORMES
    ========================================================= */
+// Dimensions des boîtiers fermés, en mm, versions européennes (PAL).
+// caseDepth : côté posé dans la profondeur du support, tranche visible à l'avant.
 const PLATFORMS = {
   playstation: {
     label: "PlayStation",
     consoles: {
-      ps1:  { label: "PS1",  caseThickness: 9,    caseDepth: 125 },
-      ps2:  { label: "PS2",  caseThickness: 14,   caseDepth: 135 },
-      ps3:  { label: "PS3",  caseThickness: 14,   caseDepth: 135 },
+      ps1:  { label: "PS1 (PAL)",  caseThickness: 18,    caseDepth: 143 },
+      ps2:  { label: "PS2",  caseThickness: 15,   caseDepth: 135 },
+      ps3:  { label: "PS3",  caseThickness: 15,   caseDepth: 135 },
       ps4:  { label: "PS4",  caseThickness: 16.3, caseDepth: 135 },
       ps5:  { label: "PS5",  caseThickness: 17,   caseDepth: 135 },
-      psp:  { label: "PSP",  caseThickness: 14,   caseDepth: 104 },
-      vita: { label: "PS Vita", caseThickness: 11, caseDepth: 105 },
+      psp:  { label: "PSP",  caseThickness: 15,   caseDepth: 105 },
+      vita: { label: "PS Vita", caseThickness: 12, caseDepth: 105 },
     }
   },
   nintendo: {
     label: "Nintendo",
     consoles: {
-      switch:  { label: "Switch",    caseThickness: 9.5, caseDepth: 105 },
-      switch2: { label: "Switch 2",  caseThickness: 9.5, caseDepth: 130 },
-      wii:     { label: "Wii/Wii U", caseThickness: 13,  caseDepth: 135 },
-      n3ds:    { label: "3DS",       caseThickness: 8,   caseDepth: 122 },
-      ds:      { label: "DS",        caseThickness: 19,  caseDepth: 123 },
-      gamecube:{ label: "GameCube",  caseThickness: 14,  caseDepth: 135 },
+      switch:  { label: "Switch",    caseThickness: 11, caseDepth: 105 },
+      switch2: { label: "Switch 2",  caseThickness: 11, caseDepth: 105 },
+      wii:     { label: "Wii/Wii U", caseThickness: 15,  caseDepth: 135 },
+      n3ds:    { label: "3DS",       caseThickness: 12.5,   caseDepth: 124 },
+      ds:      { label: "DS (PAL)",        caseThickness: 20,  caseDepth: 124 },
+      gamecube:{ label: "GameCube",  caseThickness: 15,  caseDepth: 135 },
     }
   },
   xbox: {
     label: "Xbox",
     consoles: {
       xbox:   { label: "1ère gen", caseThickness: 15,   caseDepth: 135 },
-      x360:   { label: "360",      caseThickness: 14,   caseDepth: 135 },
+      x360:   { label: "360",      caseThickness: 15,   caseDepth: 135 },
       xone:   { label: "One",      caseThickness: 14.5, caseDepth: 135 },
       series: { label: "Series",   caseThickness: 14.5, caseDepth: 135 },
     }
@@ -42,7 +44,7 @@ const PLATFORMS = {
     label: "Sega",
     consoles: {
       saturn:    { label: "Saturn",    caseThickness: 21, caseDepth: 144 },
-      dreamcast: { label: "Dreamcast",  caseThickness: 10, caseDepth: 142 },
+      dreamcast: { label: "Dreamcast (PAL)",  caseThickness: 21, caseDepth: 143 },
     }
   }
 };
@@ -91,21 +93,6 @@ function computeDepthLayout(dims){
    garde une entrée discrète tout en guidant les boîtiers plus
    haut pour limiter leur inclinaison.
    ========================================================= */
-// Boîte pour l'aperçu : chaque face est un quad entier (4 sommets).
-function addBoxQuads(list, cx, cy, cz, sx, sy, sz){
-  const x0=cx-sx/2, x1=cx+sx/2;
-  const y0=cy-sy/2, y1=cy+sy/2;
-  const z0=cz-sz/2, z1=cz+sz/2;
-  const v = [
-    [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
-    [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],
-  ];
-  const QUAD_FACES = [
-    [3,2,1,0], [4,5,6,7], [0,4,7,3], [2,6,5,1], [3,7,6,2], [1,5,4,0],
-  ];
-  QUAD_FACES.forEach(f=> list.push(f.map(i=>v[i])));
-}
-
 /* =========================================================
    PROFIL EN PEIGNE (vue de profil, plan X/Y)
    Le socle et les parois sont un seul contour 2D fermé,
@@ -270,30 +257,61 @@ function buildTriangleList(dims){
   return triangles;
 }
 
-function buildQuadList(dims){
-  const quads = [];
-  const lowProfile = buildCombProfile(dims, dims.wallHeight);
-  const highProfile = buildCombProfile(dims, dims.rearWallHeight);
-  const { frontZ:z0, riseStartZ:zRise, backWallFrontZ:z1, backZ } = computeDepthLayout(dims);
+// Même pièce que le STL, découpée en morceaux convexes pour l'aperçu 3D.
+// Chaque face liste ses sommets (sens anti-horaire vu de l'extérieur) et, pour
+// chaque côté, 1 si c'est une vraie arête de la pièce, 0 si c'est une simple
+// jonction entre deux morceaux, à ne pas tracer. Les faces internes sont omises.
+function buildPreviewPieces(dims){
+  const { frontZ:z0, riseStartZ:zR, backWallFrontZ:z1, backZ:z2 } = computeDepthLayout(dims);
+  const half = dims.width / 2;
+  const floor = BASE_THICK, low = floor + dims.wallHeight, high = floor + dims.rearWallHeight;
+  const face = (pts, edges) => ({ pts, edges });
 
-  quads.push(lowProfile.map(p=>[p[0],p[1],z0]).reverse());
-  quads.push(highProfile.map(p=>[p[0],p[1],z1]));
+  const walls = Array.from({ length: dims.count + 1 }, (_, i) => {
+    const xL = -half + i * dims.slotPitch;
+    return { xL, xR: xL + WALL_THICK };
+  });
+  const slots = walls.slice(1).map((wall, i) => ({ xL: walls[i].xR, xR: wall.xL }));
 
-  function connectProfiles(profileA, zA, profileB, zB){
-    for(let i=0; i<profileA.length; i++){
-      const a0=profileA[i], a1=profileA[(i+1)%profileA.length];
-      const b0=profileB[i], b1=profileB[(i+1)%profileB.length];
-      quads.push([[a0[0],a0[1],zA],[a1[0],a1[1],zA],
-        [b1[0],b1[1],zB],[b0[0],b0[1],zB]]);
-    }
-  }
-  connectProfiles(lowProfile, z0, lowProfile, zRise);
-  connectProfiles(lowProfile, zRise, highProfile, z1);
+  const frontTop = walls.flatMap(({ xL, xR }) => [[xL,floor,z0], [xR,floor,z0]]);
+  const base = [
+    // Avant : le bord haut n'est une arête qu'entre les séparateurs
+    face([[-half,0,z0], ...frontTop, [half,0,z0]], [0, ...frontTop.map((_, i) => i % 2), 1]),
+    face([[-half,0,z0], [half,0,z0], [half,0,z1], [-half,0,z1]], [1,1,0,1]),
+    face([[-half,0,z1], [-half,floor,z1], [-half,floor,z0], [-half,0,z0]], [0,0,1,1]),
+    face([[half,0,z0], [half,floor,z0], [half,floor,z1], [half,0,z1]], [1,0,0,1]),
+    ...slots.map(({ xL, xR }) => face([[xL,floor,z0], [xL,floor,z1], [xR,floor,z1], [xR,floor,z0]], [1,1,1,1])),
+  ];
 
-  const totalHeight = BASE_THICK + dims.rearWallHeight;
-  addBoxQuads(quads, 0, totalHeight/2, (z1+backZ)/2,
-    dims.width, totalHeight, WALL_THICK);
-  return quads;
+  const separators = walls.map(({ xL, xR }, i) => {
+    // Les côtés extérieurs prolongent le socle et la paroi : pas d'arête à la jonction
+    const inL = i > 0 ? 1 : 0, inR = i < walls.length - 1 ? 1 : 0;
+    return {
+      x: (xL + xR) / 2,
+      front: [
+        face([[xL,floor,z0], [xL,low,z0], [xR,low,z0], [xR,floor,z0]], [1,1,1,0]),
+        face([[xL,low,z0], [xL,low,zR], [xR,low,zR], [xR,low,z0]], [1,1,1,1]),
+        face([[xL,floor,zR], [xL,low,zR], [xL,low,z0], [xL,floor,z0]], [0,1,1,inL]),
+        face([[xR,floor,z0], [xR,low,z0], [xR,low,zR], [xR,floor,zR]], [1,1,0,inR]),
+      ],
+      rear: [
+        face([[xL,low,zR], [xL,high,z1], [xR,high,z1], [xR,low,zR]], [1,1,1,1]),
+        face([[xL,floor,z1], [xL,high,z1], [xL,low,zR], [xL,floor,zR]], [inL,1,0,inL]),
+        face([[xR,floor,zR], [xR,low,zR], [xR,high,z1], [xR,floor,z1]], [0,1,inR,inR]),
+      ],
+    };
+  });
+
+  const backWall = [
+    ...slots.map(({ xL, xR }) => face([[xL,floor,z1], [xL,high,z1], [xR,high,z1], [xR,floor,z1]], [1,1,1,1])),
+    face([[-half,high,z1], [-half,high,z2], [half,high,z2], [half,high,z1]], [1,1,1,1]),
+    face([[half,0,z2], [half,high,z2], [-half,high,z2], [-half,0,z2]], [1,1,1,1]),
+    face([[-half,0,z2], [-half,high,z2], [-half,high,z1], [-half,0,z1]], [1,1,0,1]),
+    face([[half,0,z1], [half,high,z1], [half,high,z2], [half,0,z2]], [0,1,1,1]),
+    face([[-half,0,z1], [half,0,z1], [half,0,z2], [-half,0,z2]], [0,1,1,1]),
+  ];
+
+  return { base, separators, backWall };
 }
 
 /* =========================================================
@@ -340,5 +358,5 @@ function encodeSTL(triangles){
 
 // Permet aux tests Node de charger ce fichier ; sans effet dans le navigateur.
 if(typeof module !== 'undefined'){
-  module.exports = { PLATFORMS, WALL_THICK, BASE_THICK, computeDimensions, buildTriangleList, encodeSTL };
+  module.exports = { PLATFORMS, WALL_THICK, BASE_THICK, computeDimensions, buildTriangleList, buildPreviewPieces, encodeSTL };
 }

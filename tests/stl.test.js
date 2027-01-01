@@ -2,7 +2,7 @@
 // Lancer avec : node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PLATFORMS, WALL_THICK, BASE_THICK, computeDimensions, buildTriangleList, encodeSTL } = require('../geometrie.js');
+const { PLATFORMS, WALL_THICK, BASE_THICK, computeDimensions, buildTriangleList, buildPreviewPieces, encodeSTL } = require('../geometrie.js');
 
 // Relit le fichier binaire comme le ferait un slicer.
 function readSTL(buffer){
@@ -59,6 +59,16 @@ function checkSTL(format, count){
   }
 
   near(volume, expectedVolume(dims), 'volume', 1);
+
+  // L'aperçu 3D montre exactement la pièce exportée : même enveloppe, même volume.
+  const pieces = buildPreviewPieces(dims);
+  const faces = [...pieces.base, ...pieces.backWall, ...pieces.separators.flatMap(s => [...s.front, ...s.rear])];
+  let previewVolume = 0;
+  for(const { pts, edges } of faces){
+    assert.equal(edges.length, pts.length, 'une information par côté');
+    for(let i = 1; i < pts.length - 1; i++) previewVolume += dot(pts[0], cross(pts[i], pts[i+1])) / 6;
+  }
+  near(previewVolume, volume, "volume de l'aperçu", 1);
 
   const points = facets.flatMap(f => f.points);
   const range = axis => points.reduce(([lo, hi], p) => [Math.min(lo, p[axis]), Math.max(hi, p[axis])], [Infinity, -Infinity]);

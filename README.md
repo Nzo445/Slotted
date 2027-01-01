@@ -41,7 +41,7 @@ La largeur, la profondeur et l'espacement sont calculés automatiquement à part
 | **Xbox** | Première génération · Xbox 360 · Xbox One · Xbox Series |
 | **Sega** | Saturn · Dreamcast |
 
-Chaque format utilise ses propres dimensions de boîtier. Le configurateur ajuste automatiquement le support au modèle choisi.
+Chaque format utilise ses propres dimensions de boîtier, prises sur les versions européennes (PAL). Les boîtiers PS1, DS et Dreamcast d'autres régions peuvent être plus fins. Le configurateur ajuste automatiquement le support au modèle choisi.
 
 ## Exemple réel
 
@@ -65,15 +65,16 @@ Slotted possède son propre moteur graphique léger. Il reconstruit le support e
 
 L'aperçu n'utilise ni WebGL, ni Three.js, ni moteur 3D externe : les points du modèle sont projetés sur un canvas 2D, ce qui permet au configurateur de rester rapide et autonome.
 
-L'affichage en fil de fer peut parfois produire de petits croisements visuels pendant la rotation. Cela n'affecte pas le fichier STL exporté.
+Le support est découpé en morceaux convexes, dessinés du fond vers l'avant dans un ordre exact. Un test vérifie que l'aperçu correspond à la pièce exportée.
 
 ## Utilisation locale
 
 Le projet est constitué de fichiers statiques et ne demande aucune étape de compilation :
 
 - `index.html` : page de présentation ;
-- `configurateur.html` : configurateur et aperçu 3D ;
-- `geometrie.js` : dimensions des boîtiers, géométrie du support et export STL ;
+- `configurateur.html` : configurateur ;
+- `geometrie.js` : dimensions des boîtiers, géométrie du support et encodage STL ;
+- `apercu.js` : moteur d'aperçu 3D, partagé par les deux pages ;
 - `style.css` : styles communs aux deux pages.
 
 Pour l'essayer localement, télécharge le dépôt puis ouvre `index.html` dans un navigateur récent.
