@@ -1,0 +1,65 @@
+name: Boîtier mal ajusté
+description: Un jeu est trop serré, trop lâche ou ne rentre pas dans le support.
+title: "[Ajustement] "
+body:
+  - type: dropdown
+    id: format
+    attributes:
+      label: Format
+      options:
+        - PS1
+        - PS2
+        - PS3
+        - PS4
+        - PS5
+        - PSP
+        - PS Vita
+        - Switch
+        - Switch 2
+        - Wii / Wii U
+        - 3DS
+        - DS
+        - GameCube
+        - Xbox (première génération)
+        - Xbox 360
+        - Xbox One
+        - Xbox Series
+        - Saturn
+        - Dreamcast
+    validations:
+      required: true
+  - type: dropdown
+    id: probleme
+    attributes:
+      label: Problème constaté
+      options:
+        - Trop serré en épaisseur
+        - Trop large en épaisseur
+        - Trop court en profondeur
+        - Trop long en profondeur
+        - Autre
+    validations:
+      required: true
+  - type: input
+    id: mesures
+    attributes:
+      label: Dimensions réelles du boîtier
+      description: Épaisseur et profondeur en mm, si possible au pied à coulisse.
+      placeholder: "Épaisseur 14,2 mm, profondeur 135 mm"
+  - type: input
+    id: jeux
+    attributes:
+      label: Nombre de jeux choisi
+      placeholder: "6"
+  - type: input
+    id: impression
+    attributes:
+      label: Imprimante, filament et profil
+      placeholder: "Bambu Lab A1, PLA Basic, 0,20 mm"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Détails et photos
+      description: Précise si c'est une édition particulière (boîtier épais, import, steelbook).
