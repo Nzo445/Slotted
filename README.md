@@ -6,7 +6,9 @@ Slotted est un configurateur gratuit qui crée un support de rangement adapté �
 
 **Gratuit · Sans compte · Sans installation · Sans supports d'impression** 
 
-[Créer mon support](https://enzo445-tech.github.io/Slotted/configurateur.html) · [Découvrir le site](https://enzo445-tech.github.io/Slotted/) · [Rejoindre le Discord](https://discord.gg/hqb5MYpvVc)
+[Créer mon support](https://nzo445.github.io/Slotted/configurateur.html) · [Découvrir le site](https://nzo445.github.io/Slotted/)
+
+![Le configurateur Slotted, avec un support PS4 de 6 jeux en aperçu 3D](capture-configurateur.png)
 
 > [!NOTE]
 > Slotted est actuellement en bêta publique. Les principaux formats sont testés progressivement et les tolérances peuvent légèrement varier selon l'imprimante, le filament et les réglages utilisés.
@@ -17,6 +19,8 @@ Slotted est un configurateur gratuit qui crée un support de rangement adapté �
 2. **Indique le nombre de jeux** à ranger, de 2 à 16.
 3. **Vérifie le support dans l'aperçu 3D** interactif.
 4. **Télécharge le STL** et ouvre-le dans ton logiciel de tranchage habituel.
+
+Ta configuration est gardée dans l'adresse de la page : copie le lien pour la partager ou la retrouver.
 
 La largeur, la profondeur et l'espacement sont calculés automatiquement à partir du format sélectionné. Aucune mesure ni modélisation 3D n'est nécessaire.
 
@@ -65,20 +69,28 @@ L'affichage en fil de fer peut parfois produire de petits croisements visuels pe
 
 ## Utilisation locale
 
-Le projet est constitué de deux pages HTML autonomes et ne demande aucune étape de compilation :
+Le projet est constitué de fichiers statiques et ne demande aucune étape de compilation :
 
 - `index.html` : page de présentation ;
-- `configurateur.html` : configurateur et générateur STL.
+- `configurateur.html` : configurateur et aperçu 3D ;
+- `geometrie.js` : dimensions des boîtiers, géométrie du support et export STL ;
+- `style.css` : styles communs aux deux pages.
 
 Pour l'essayer localement, télécharge le dépôt puis ouvre `index.html` dans un navigateur récent.
 
+Les tests vérifient le STL des 19 formats, de 2 à 16 jeux (Node.js 22 ou plus récent, aucune dépendance) :
+
+```bash
+node --test
+```
+
 ## Retours et contributions
 
-Un boîtier semble trop serré, trop large ou mal dimensionné ? Ouvre une [issue GitHub](https://github.com/Enzo445-tech/Slotted/issues) ou partage ton retour sur [Discord](https://discord.gg/hqb5MYpvVc) en précisant la console, l'imprimante, le filament et le profil utilisés.
+Un boîtier semble trop serré, trop large ou mal dimensionné ? Ouvre une [issue GitHub](https://github.com/Nzo445/Slotted/issues/new/choose) en précisant la console, l'imprimante, le filament et le profil utilisés.
 
 ## Licence
 
-Slotted est distribué sous licence [Creative Commons Attribution–NonCommercial 4.0 International](LICENSE.md).
+Slotted est distribué sous licence [Creative Commons Attribution–NonCommercial 4.0 International](LICENSE).
 
 L'utilisation personnelle, la modification et le partage avec attribution sont autorisés. La vente des fichiers ou des pièces imprimées n'est pas autorisée.
 
